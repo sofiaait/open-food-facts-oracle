@@ -159,7 +159,3 @@ SELECT t_snack(
 )
 FROM stg_produits p
 WHERE p.famille = 'SNACK';
-
-
-
-
