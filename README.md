@@ -1,93 +1,203 @@
-# BDA-tp-groupe6
+# TP BDA — Nutri Détective
 
+**Master 1 Informatique — Groupe 6**
 
+## 1. Membres du groupe
 
-## Getting started
+- Lydia Ainouche
+- Sofia Ait-Oucheggou
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 2. Répartition du travail
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| Membre | Travail réalisé |
+|---|---|
+| Lydia Ainouche | Partie A : questions 1, 3 et 5 (collections, méthodes et stockage). Partie B : question 2 (chargement des données). Partie C : requêtes C1 à C8. |
+| Sofia Ait-Oucheggou | Partie A : question 2 (héritage) 4. Partie B : questions 1 et 3 (importation et contrôles). Partie D : modélisation et interrogation des ingrédients. |
 
-## Add your files
+Le travail a été réalisé sur des branches GitLab individuelles, puis regroupé dans le dépôt commun.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## 3. Organisation du projet
 
-```
-cd existing_repo
-git remote add origin https://www-apps.univ-lehavre.fr/forge/al263032/bda-tp-groupe6.git
-git branch -M main
-git push -uf origin main
-```
+| Fichier | Description |
+|---|---|
+| `sql/00_nettoyage.sql` | Suppression des objets créés par le projet |
+| `sql/01_types.sql` | Définition des types objets, collections, sous-types et méthodes |
+| `sql/02_tables.sql` | Création de la table objet et de ses contraintes |
+| `sql/03_chargement.sql` | Chargement des produits depuis les tables `stg_*` |
+| `sql/04_controles.sql` | Vérification du chargement et des collections |
+| `sql/05_requetes.sql` | Requêtes C1 à C8 sur le modèle objet |
+| `sql/06_ingredients.sql` | Modèle, chargement, contrôles et requêtes de la partie D |
+| `docs/modele.md` | Diagramme Mermaid des types objets |
+| `docs/resultats.md` | Résultats et observations des parties B, C et D |
+| `donnees/SOURCE.md` | Origine, licence et informations sur les données |
 
-## Integrate with your tools
+## 4. Procédure d'exécution
 
-* [Set up project integrations](https://www-apps.univ-lehavre.fr/forge/al263032/bda-tp-groupe6/-/settings/integrations)
+Le projet utilise Oracle Database et a été développé avec DataGrip.
 
-## Collaborate with your team
+Les tables intermédiaires `stg_*` doivent être créées et remplies avant l'exécution des scripts du projet. Le fichier `sql_fourni/00_staging.sql` permet de créer ces tables si nécessaire.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+À partir d'un schéma contenant uniquement les tables `stg_*` peuplées, exécuter les scripts dans cet ordre :
 
-## Test and Deploy
+1. `sql/00_nettoyage.sql`
+2. `sql/01_types.sql`
+3. `sql/02_tables.sql`
+4. `sql/03_chargement.sql`
+5. `sql/04_controles.sql`
+6. `sql/05_requetes.sql`
+7. `sql/06_ingredients.sql`
 
-Use the built-in continuous integration in GitLab.
+Dans DataGrip, les fichiers doivent être exécutés comme des scripts complets, notamment pour les blocs PL/SQL terminés par `/`.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+Le script de nettoyage est destiné à supprimer uniquement les objets du projet, sans toucher aux tables `stg_*`.
 
-***
+Les scripts de chargement doivent se terminer par un `COMMIT` afin de conserver les modifications.
 
-# Editing this README
+**Point à vérifier avant le rejeu :** les fichiers de création et de chargement utilisent actuellement `produit` au singulier, tandis que les requêtes de la partie C utilisent `PRODUITS` au pluriel. Ces noms doivent être harmonisés dans les scripts.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 5. Choix de modélisation
 
-## Suggestions for a good README
+### 5.1 Types objets et héritage
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Le modèle repose sur un type principal `t_produit`, déclaré `NOT FINAL`. Il représente les informations communes à tous les produits : code-barres, nom, marques, quantité, Nutri-Score, groupe NOVA, catégorie précise, complétude, nutriments et additifs.
 
-## Name
-Choose a self-explaining name for your project.
+Trois sous-types ont été créés avec `UNDER` :
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+- `t_boisson` pour les boissons ;
+- `t_laitier` pour les produits laitiers ;
+- `t_snack` pour les snacks.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Les produits des familles VIANDE et AUTRE sont directement représentés par des instances de `t_produit`.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Chaque sous-type possède un attribut spécifique :
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**Boissons — `sucree`**
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+L'attribut vaut `'O'` lorsque la teneur en sucres dépasse 10 g pour 100 g et `'N'` dans le cas contraire.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+**Produits laitiers — `allege`**
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Cet attribut est prévu pour indiquer si un produit laitier est allégé. Dans la version actuelle du script de chargement, il est initialisé à `NULL`. Sa règle de calcul reste donc à finaliser.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+**Snacks — `sale`**
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+L'attribut vaut `'O'` lorsque la teneur en sel dépasse 1,5 g pour 100 g et `'N'` dans le cas contraire.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+L'héritage permet de conserver les attributs communs dans le type principal tout en ajoutant les caractéristiques propres à chaque famille.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### 5.2 Choix des collections
 
-## License
-For open source projects, say how it is licensed.
+**NESTED TABLE — `t_nutriments`**
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Les nutriments sont représentés par une collection `t_nutriments`, contenant des objets `t_nutriment` composés d'un nom et d'une valeur.
+
+Le choix d'une `NESTED TABLE` permet de gérer plusieurs nutriments par produit et de les interroger individuellement avec `TABLE()`.
+
+**VARRAY — `t_additifs`**
+
+Les additifs sont stockés dans un `VARRAY(30)` de chaînes de caractères.
+
+Ce choix est adapté aux données, car un produit possède au maximum 30 additifs. Il permet de regrouper directement les additifs dans l'objet produit.
+
+### 5.3 Méthodes d'objets
+
+**Méthode `nutr(p_nom)`**
+
+Cette méthode recherche un nutriment dans la collection du produit et retourne sa valeur. Si le nutriment n'est pas présent, elle renvoie `NULL`.
+
+Elle permet notamment d'accéder aux valeurs de `sugars`, `salt` et `energy-kcal`.
+
+**Méthode `alerte()`**
+
+La méthode `alerte()` est déclarée dans le type de base et redéfinie dans les sous-types `t_boisson` et `t_snack`.
+
+Les règles utilisées sont :
+
+- Pour une boisson : afficher une alerte lorsque la teneur en sucres dépasse 10 g/100 g.
+- Pour un snack : afficher une alerte lorsque la teneur en sel dépasse 1,5 g/100 g.
+- Pour les autres produits : la méthode héritée retourne `NULL`.
+
+Cette redéfinition permet d'utiliser la liaison dynamique : un appel à `p.alerte()` exécute la méthode correspondant au type réel de l'objet.
+
+**Méthode `MAP cle()`**
+
+Nous avons choisi une méthode `MAP` plutôt qu'une méthode `ORDER` afin de comparer les produits à partir d'une valeur numérique unique.
+
+Le critère retenu est la valeur énergétique du produit, obtenue avec `nutr('energy-kcal')`.
+
+La méthode retourne :
+
+`NVL(SELF.nutr('energy-kcal'), 0)`
+
+Si l'énergie est absente, la valeur utilisée pour le classement est donc 0.
+
+Ce choix permet de trier directement les objets avec `ORDER BY VALUE(p)` sans écrire une comparaison explicite entre deux produits.
+
+### 5.4 Stockage des objets
+
+Les produits sont stockés dans une table d'objets créée avec `CREATE TABLE ... OF t_produit`.
+
+Cette table contient les instances du type de base ainsi que celles des trois sous-types.
+
+Les contraintes définies comprennent :
+
+- Une clé primaire sur le code-barres.
+- Une contrainte imposant un nom non nul.
+- Une vérification du Nutri-Score entre A et E.
+- Une vérification du groupe NOVA entre 1 et 4.
+- Une vérification de la complétude entre 0 et 100.
+
+La collection `nutriments` possède une table de stockage associée, `nt_nutriments`.
+
+## 6. Difficultés rencontrées
+
+**Modification des types objets**
+
+Certaines modifications de types ont provoqué l'invalidation d'objets dépendants et des erreurs `ORA-04063`. Nous avons utilisé les informations de compilation Oracle pour comprendre ces erreurs.
+
+**Gestion des collections**
+
+L'utilisation de `CARDINALITY()` sur la collection d'additifs a entraîné une erreur `ORA-00932`. Nous avons adapté la requête en utilisant `TABLE()` et `NOT EXISTS` pour rechercher les produits sans additif renseigné.
+
+**Travail sur un schéma partagé**
+
+Le schéma Oracle étant partagé entre les membres du groupe, certaines opérations de modification ont nécessité une coordination afin d'éviter les conflits et les verrouillages.
+
+**Travail collaboratif avec GitLab**
+
+Le développement sur plusieurs branches a nécessité la récupération et l'intégration des modifications, tout en conservant les fichiers propres à chaque membre.
+
+## 7. Source des données
+
+Les données proviennent de **Open Food Facts**, une base de données collaborative consacrée aux produits alimentaires.
+
+- **Source :** https://world.openfoodfacts.org
+- **Licence :** Open Database License (ODbL)
+- **Date de l'extrait :** [À compléter depuis `donnees/SOURCE.md`]
+- **Nombre de produits :** 20 000
+
+Le jeu de données comprend également les informations relatives aux nutriments, ingrédients, additifs, allergènes, labels et catégories.
+
+Les données d'origine n'ont pas été modifiées.
+
+## 8. Utilisation d'outils d'intelligence artificielle
+
+**Outil :** ChatGPT (OpenAI).
+
+**Utilisations :**
+
+- Explication de certaines notions Oracle objet-relationnelles, notamment les collections, les méthodes d'objets et le polymorphisme.
+- Aide à la compréhension des erreurs Oracle rencontrées pendant le développement.
+- Aide à la rédaction et à la présentation de la documentation Markdown, notamment du diagramme Mermaid et des commentaires de résultats.
+
+**Raison :** faciliter la compréhension des fonctionnalités techniques, identifier les causes possibles des erreurs et améliorer la lisibilité de la documentation.
+
+Les résultats présentés dans le projet proviennent des exécutions réalisées sur Oracle avec DataGrip.
+
+## 9. Documentation
+
+Les documents complémentaires du projet sont :
+
+- `docs/modele.md` : diagramme du modèle objet-relationnel.
+- `docs/resultats.md` : résultats des contrôles et des requêtes des parties B, C et D.
+- `donnees/SOURCE.md` : informations sur l'origine des données.
