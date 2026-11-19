@@ -53,3 +53,73 @@ additifs (VARRAY),38881,38881
 Commentaire : la nested table `nutriments` contient 152 403 éléments et le VARRAY `additifs` 38 881, exactement le nombre de lignes de `stg_nutriments` et de `stg_additifs`. Le maximum observé est de 24 additifs pour un produit, ce qui confirme qu'un `VARRAY(30)` suffit.
 
 ---
+
+## Partie D — Ingrédients et arbre de références
+
+### D.2 Contrôles du chargement
+- Fichier : `sql/06_ingredients.sql`
+
+273061,273061,190591,190591
+
+Commentaire : 273 061 ingrédients dans la table d'objets comme dans `stg_ingredients`, dont 190 591 sans parent (premier niveau) dans les deux cas ; aucune référence parent introuvable.
+
+### D1. Profondeur maximale d'un arbre d'ingrédients
+- Fichier : `sql/06_ingredients.sql`
+- Notions : requête hiérarchique sur les références (`PRIOR REF(i) = i.parent`)
+- Nombre de lignes obtenues : 1, puis 92 produits
+
+profondeur : 4 et les produits : 
+
+00000015,Madeleines ChocoLait
+00242905,Minestrone Soup with Bacon
+0040000446514,M &M'S Pretzel Sharing Size
+00680813,Maxi Burger charolais
+0205122012799,Tartelette citron meringué
+0209752025914,Moelleux au chocolat
+0210521007543,Boule de campagne
+0220235017059,tartelettes fraises
+2000000315249,Muffin Dble Choco.x2 Décongelé
+20233792,Tomate olive ... 
+
+Commentaire : la profondeur maximale est 4 ; elle est atteinte par 92 produits. La condition `PRIOR i.code = i.code` permet à Oracle d'utiliser l'index de la clé primaire : la requête s'exécute en quelques secondes.
+
+### D2. Produits dont le sucre est le premier ingrédient
+- Fichier : `sql/06_ingredients.sql`
+
+1114
+
+A,2
+B,2
+C,14
+D,107
+E,989
+
+Commentaire : 1 114 produits ont le sucre comme premier ingrédient ; 989 sont classés E et 107 D, seulement 2 en A et 2 en B. Le Nutri-Score est donc cohérent avec la place du sucre dans la liste des ingrédients.
+
+### D3. Arbre indenté des ingrédients d'un produit (0055712100142, « Whole Grain Cereal »)
+2
+
+1,wheat,en:wheat,1,,Whole Grain Cereal
+1,Sugars,en:sugar,2,,Whole Grain Cereal
+1,Salt,en:salt,3,,Whole Grain Cereal
+1,Vitamins,en:vitamins,4,,Whole Grain Cereal
+1,minerals,en:minerals,5,,Whole Grain Cereal
+
+
+
+### D4. Les 10 tags d'ingrédients présents dans le plus de produits
+- Fichier : `sql/06_ingredients.sql`
+- Nombre de lignes obtenues : 10
+
+en:salt,10328
+en:sugar,7913
+en:water,7267
+en:wheat-flour,4035
+en:natural-flavouring,3102
+en:e330,3023
+en:flavouring,2990
+en:sunflower-oil,2872
+en:colza-oil,2204
+en:onion,2019
+
+Commentaire : le sel (`en:salt`) est présent dans plus de la moitié des produits, devant le sucre et l'eau. Le comptage porte sur les produits distincts (un tag présent à plusieurs niveaux d'un même produit compte une fois) ; ex æquo départagés par ordre alphabétique.
