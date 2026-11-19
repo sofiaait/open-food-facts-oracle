@@ -72,9 +72,5 @@ classDiagram
 
     produit --> t_produit : OF
 
-    note for t_produit "cle est MAP sur energy-kcal"
-    note for t_boisson "alerte OVERRIDING si sugars > 10"
-    note for t_snack "alerte OVERRIDING si salt > 1.5"
-    note for t_additifs "Maximum 30 VARCHAR2(200 CHAR)"
-    note for produit "Nutriments stockes dans nt_nutriments"
+   
 ```
