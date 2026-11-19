@@ -1,4 +1,3 @@
-
 BEGIN
   EXECUTE IMMEDIATE '
     CREATE TABLE produits OF t_produit (
