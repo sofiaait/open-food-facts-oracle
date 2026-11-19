@@ -1,161 +1,75 @@
+BEGIN
+  -- 1) VIANDE et AUTRE -> instances du type de base t_produit
+  INSERT INTO produits
+  SELECT t_produit(
+           s.code, s.nom, s.marques, s.quantite, s.nutriscore, s.nova,
+           s.categorie_precise, s.completude,
+           CAST(MULTISET(SELECT t_nutriment(n.nutriment, n.valeur_100g)
+                         FROM stg_nutriments n
+                         WHERE n.code = s.code) AS t_nutriments),
+           CAST(MULTISET(SELECT a.additif
+                         FROM stg_additifs a
+                         WHERE a.code = s.code) AS t_additifs))
+  FROM stg_produits s
+  WHERE s.famille IN ('VIANDE', 'AUTRE');
+  DBMS_OUTPUT.PUT_LINE('t_produit (VIANDE + AUTRE) : ' || SQL%ROWCOUNT);
 
--- ==========================================
--- 1. PRODUITS GENERIQUES : AUTRE ET VIANDE
--- ==========================================
+  -- 2) BOISSON -> t_boisson ; sucree = 'O' si sugars > 5 g / 100 g
+  INSERT INTO produits
+  SELECT t_boisson(
+           s.code, s.nom, s.marques, s.quantite, s.nutriscore, s.nova,
+           s.categorie_precise, s.completude,
+           CAST(MULTISET(SELECT t_nutriment(n.nutriment, n.valeur_100g)
+                         FROM stg_nutriments n
+                         WHERE n.code = s.code) AS t_nutriments),
+           CAST(MULTISET(SELECT a.additif
+                         FROM stg_additifs a
+                         WHERE a.code = s.code) AS t_additifs),
+           CASE WHEN (SELECT n.valeur_100g FROM stg_nutriments n
+                      WHERE n.code = s.code AND n.nutriment = 'sugars') > 5
+                THEN 'O' ELSE 'N' END)
+  FROM stg_produits s
+  WHERE s.famille = 'BOISSON';
+  DBMS_OUTPUT.PUT_LINE('t_boisson : ' || SQL%ROWCOUNT);
 
-INSERT INTO produit
-SELECT t_produit(
-    p.code,
-    p.nom,
-    p.marques,
-    p.quantite,
-    p.nutriscore,
-    p.nova,
-    p.categorie_precise,
-    p.completude,
+  -- 3) LAITIER -> t_laitier ; allege = 'O' si fat < 3 g / 100 g
+  INSERT INTO produits
+  SELECT t_laitier(
+           s.code, s.nom, s.marques, s.quantite, s.nutriscore, s.nova,
+           s.categorie_precise, s.completude,
+           CAST(MULTISET(SELECT t_nutriment(n.nutriment, n.valeur_100g)
+                         FROM stg_nutriments n
+                         WHERE n.code = s.code) AS t_nutriments),
+           CAST(MULTISET(SELECT a.additif
+                         FROM stg_additifs a
+                         WHERE a.code = s.code) AS t_additifs),
+           CASE WHEN (SELECT n.valeur_100g FROM stg_nutriments n
+                      WHERE n.code = s.code AND n.nutriment = 'fat') < 3
+                THEN 'O' ELSE 'N' END)
+  FROM stg_produits s
+  WHERE s.famille = 'LAITIER';
+  DBMS_OUTPUT.PUT_LINE('t_laitier : ' || SQL%ROWCOUNT);
 
-    CAST(
-        MULTISET(
-            SELECT t_nutriment(n.nutriment, n.valeur_100g)
-            FROM stg_nutriments n
-            WHERE n.code = p.code
-        ) AS t_nutriments
-    ),
+  -- 4) SNACK -> t_snack ; sale = 'O' si salt > 1,5 g / 100 g
+  INSERT INTO produits
+  SELECT t_snack(
+           s.code, s.nom, s.marques, s.quantite, s.nutriscore, s.nova,
+           s.categorie_precise, s.completude,
+           CAST(MULTISET(SELECT t_nutriment(n.nutriment, n.valeur_100g)
+                         FROM stg_nutriments n
+                         WHERE n.code = s.code) AS t_nutriments),
+           CAST(MULTISET(SELECT a.additif
+                         FROM stg_additifs a
+                         WHERE a.code = s.code) AS t_additifs),
+           CASE WHEN (SELECT n.valeur_100g FROM stg_nutriments n
+                      WHERE n.code = s.code AND n.nutriment = 'salt') > 1.5
+                THEN 'O' ELSE 'N' END)
+  FROM stg_produits s
+  WHERE s.famille = 'SNACK';
+  DBMS_OUTPUT.PUT_LINE('t_snack : ' || SQL%ROWCOUNT);
 
-    CAST(
-        MULTISET(
-            SELECT a.additif
-            FROM stg_additifs a
-            WHERE a.code = p.code
-        ) AS t_additifs
-    )
-)
-FROM stg_produits p
-WHERE p.famille IN ('AUTRE', 'VIANDE');
+  COMMIT;
+END;
+/
 
-
--- ==========================================
--- 2. BOISSONS
--- ==========================================
-
-INSERT INTO produit
-SELECT t_boisson(
-    p.code,
-    p.nom,
-    p.marques,
-    p.quantite,
-    p.nutriscore,
-    p.nova,
-    p.categorie_precise,
-    p.completude,
-
-    CAST(
-        MULTISET(
-            SELECT t_nutriment(n.nutriment, n.valeur_100g)
-            FROM stg_nutriments n
-            WHERE n.code = p.code
-        ) AS t_nutriments
-    ),
-
-    CAST(
-        MULTISET(
-            SELECT a.additif
-            FROM stg_additifs a
-            WHERE a.code = p.code
-        ) AS t_additifs
-    ),
-
-    CASE
-        WHEN (
-            SELECT MAX(n.valeur_100g)
-            FROM stg_nutriments n
-            WHERE n.code = p.code
-              AND LOWER(n.nutriment) = 'sugars'
-        ) > 10 THEN 'O'
-        ELSE 'N'
-    END
-)
-FROM stg_produits p
-WHERE p.famille = 'BOISSON';
-
-
--- ==========================================
--- 3. PRODUITS LAITIERS
--- ==========================================
-
-INSERT INTO produit
-SELECT t_laitier(
-    p.code,
-    p.nom,
-    p.marques,
-    p.quantite,
-    p.nutriscore,
-    p.nova,
-    p.categorie_precise,
-    p.completude,
-
-    CAST(
-        MULTISET(
-            SELECT t_nutriment(n.nutriment, n.valeur_100g)
-            FROM stg_nutriments n
-            WHERE n.code = p.code
-        ) AS t_nutriments
-    ),
-
-    CAST(
-        MULTISET(
-            SELECT a.additif
-            FROM stg_additifs a
-            WHERE a.code = p.code
-        ) AS t_additifs
-    ),
-
-    NULL
-)
-FROM stg_produits p
-WHERE p.famille = 'LAITIER';
-
-
--- ==========================================
--- 4. SNACKS
--- ==========================================
-
-INSERT INTO produit
-SELECT t_snack(
-    p.code,
-    p.nom,
-    p.marques,
-    p.quantite,
-    p.nutriscore,
-    p.nova,
-    p.categorie_precise,
-    p.completude,
-
-    CAST(
-        MULTISET(
-            SELECT t_nutriment(n.nutriment, n.valeur_100g)
-            FROM stg_nutriments n
-            WHERE n.code = p.code
-        ) AS t_nutriments
-    ),
-
-    CAST(
-        MULTISET(
-            SELECT a.additif
-            FROM stg_additifs a
-            WHERE a.code = p.code
-        ) AS t_additifs
-    ),
-
-    CASE
-        WHEN (
-            SELECT MAX(n.valeur_100g)
-            FROM stg_nutriments n
-            WHERE n.code = p.code
-              AND LOWER(n.nutriment) = 'salt'
-        ) > 1.5 THEN 'O'
-        ELSE 'N'
-    END
-)
-FROM stg_produits p
-WHERE p.famille = 'SNACK';
+COMMIT;
