@@ -284,3 +284,121 @@ Commentaire : la nested table `nutriments` contient 152 403 éléments et le VAR
 
 Les requêtes de la partie C ont permis d'analyser les produits alimentaires à partir du modèle objet-relationnel Oracle. Elles ont notamment permis d'identifier les produits les plus sucrés, les additifs fréquents dans les produits NOVA 4, les marques ayant le plus de produits sans additif renseigné et les différences de teneur en sel entre les catégories.
 Cette partie a également permis de mettre en pratique plusieurs fonctionnalités objet-relationnelles d'Oracle, notamment les méthodes d'objets, les collections, le polymorphisme, la liaison dynamique et le tri d'objets à l'aide d'une méthode MAP.
+
+## Partie D — Ingrédients et arbre de références
+
+### D.2 — Contrôles du chargement
+
+- **Fichier :** `sql/06_ingredients.sql`
+- **Nombre de lignes obtenues :** 1
+
+| Contrôle | Table objet | Table de staging |
+|---|---:|---:|
+| Nombre total d'ingrédients | 273 061 | 273 061 |
+| Ingrédients sans parent | 190 591 | 190 591 |
+
+**Commentaire :** La table d'objets contient 273 061 ingrédients, soit exactement le même nombre que `stg_ingredients`. Parmi eux, 190 591 ingrédients n'ont pas de parent et se trouvent donc au premier niveau. Aucune référence parent introuvable n'a été détectée.
+
+---
+
+### D1 — Profondeur maximale d'un arbre d'ingrédients
+
+- **Fichier :** `sql/06_ingredients.sql`
+- **Notions utilisées :** requête hiérarchique sur les références avec `PRIOR REF(i) = i.parent`.
+- **Nombre de lignes obtenues :** 1 pour la profondeur maximale, puis 92 produits.
+
+**Résultat :**
+
+| Indicateur | Valeur |
+|---|---:|
+| Profondeur maximale | 4 |
+| Nombre de produits atteignant cette profondeur | 92 |
+
+**Exemples de produits :**
+
+| Code | Nom du produit |
+|---|---|
+| 00000015 | Madeleines ChocoLait |
+| 00242905 | Minestrone Soup with Bacon |
+| 0040000446514 | M &M'S Pretzel Sharing Size |
+| 00680813 | Maxi Burger charolais |
+| 0205122012799 | Tartelette citron meringué |
+| 0209752025914 | Moelleux au chocolat |
+| 0210521007543 | Boule de campagne |
+| 0220235017059 | tartelettes fraises |
+| 2000000315249 | Muffin Dble Choco.x2 Décongelé |
+| 20233792 | Tomate olive |
+
+**Commentaire :** La profondeur maximale des arbres d'ingrédients est de 4. Cette profondeur est atteinte par 92 produits. La condition `PRIOR i.code = i.code` permet à Oracle d'utiliser l'index de la clé primaire, ce qui rend l'exécution de la requête rapide.
+
+---
+
+### D2 — Produits dont le sucre est le premier ingrédient
+
+- **Fichier :** `sql/06_ingredients.sql`
+- **Nombre total de produits :** 1 114
+
+**Répartition par Nutri-Score :**
+
+| Nutri-Score | Nombre de produits |
+|---|---:|
+| A | 2 |
+| B | 2 |
+| C | 14 |
+| D | 107 |
+| E | 989 |
+| **Total** | **1 114** |
+
+**Commentaire :** Parmi les 1 114 produits dont le sucre est le premier ingrédient, 989 sont classés Nutri-Score E et 107 sont classés D. Seulement deux produits sont classés A et deux autres B. Ces résultats montrent que la majorité des produits ayant le sucre comme premier ingrédient présentent un Nutri-Score défavorable.
+
+---
+
+### D3 — Arbre indenté des ingrédients d'un produit
+
+- **Fichier :** `sql/06_ingredients.sql`
+- **Produit étudié :** `0055712100142` — Whole Grain Cereal
+- **Nombre de niveaux obtenus :** 2
+
+**Résultats :**
+
+| Niveau | Ingrédient | Tag | Position | Produit |
+|---|---|---|---:|---|
+| 1 | wheat | en:wheat | 1 | Whole Grain Cereal |
+| 1 | Sugars | en:sugar | 2 | Whole Grain Cereal |
+| 1 | Salt | en:salt | 3 | Whole Grain Cereal |
+| 1 | Vitamins | en:vitamins | 4 | Whole Grain Cereal |
+| 1 | minerals | en:minerals | 5 | Whole Grain Cereal |
+
+**Commentaire :** L'arbre permet de représenter les ingrédients d'un produit selon leur organisation hiérarchique. Pour le produit Whole Grain Cereal, les cinq ingrédients affichés sont le blé, le sucre, le sel, les vitamines et les minéraux. Ils apparaissent tous au niveau 1 dans l'extrait présenté.
+
+---
+
+### D4 — Les 10 tags d'ingrédients présents dans le plus de produits
+
+- **Fichier :** `sql/06_ingredients.sql`
+- **Nombre de lignes obtenues :** 10
+
+**Résultats :**
+
+| Tag d'ingrédient | Nombre de produits |
+|---|---:|
+| en:salt | 10 328 |
+| en:sugar | 7 913 |
+| en:water | 7 267 |
+| en:wheat-flour | 4 035 |
+| en:natural-flavouring | 3 102 |
+| en:e330 | 3 023 |
+| en:flavouring | 2 990 |
+| en:sunflower-oil | 2 872 |
+| en:colza-oil | 2 204 |
+| en:onion | 2 019 |
+
+**Commentaire :** Le sel (`en:salt`) est l'ingrédient le plus fréquent, présent dans 10 328 produits, soit plus de la moitié des 20 000 produits étudiés. Il est suivi du sucre avec 7 913 produits et de l'eau avec 7 267 produits. Le comptage repose sur les produits distincts : lorsqu'un ingrédient apparaît plusieurs fois dans un même produit, celui-ci n'est comptabilisé qu'une seule fois. En cas d'égalité, les tags sont classés par ordre alphabétique.
+
+---
+
+### Conclusion de la partie D
+
+Cette partie a permis de représenter les ingrédients sous forme d'objets Oracle reliés par des références `REF`. Les contrôles ont confirmé que les 273 061 ingrédients ont été chargés et que les références parent sont cohérentes.
+
+Les requêtes hiérarchiques ont permis d'étudier la profondeur des arbres d'ingrédients et de retrouver les ingrédients d'un produit. Les analyses ont également mis en évidence la présence fréquente du sel et du sucre dans les produits alimentaires.

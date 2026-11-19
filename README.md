@@ -163,10 +163,6 @@ L'utilisation de `CARDINALITY()` sur la collection d'additifs a entraîné une e
 
 Le schéma Oracle étant partagé entre les membres du groupe, certaines opérations de modification ont nécessité une coordination afin d'éviter les conflits et les verrouillages.
 
-**Travail collaboratif avec GitLab**
-
-Le développement sur plusieurs branches a nécessité la récupération et l'intégration des modifications, tout en conservant les fichiers propres à chaque membre.
-
 ## 7. Source des données
 
 Les données proviennent de **Open Food Facts**, une base de données collaborative consacrée aux produits alimentaires.

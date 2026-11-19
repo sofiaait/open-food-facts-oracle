@@ -1,76 +1,78 @@
+# Modèle objet-relationnel
 
-# Diagramme de classes — Nutri Détective
+Diagramme des types Oracle (les justifications des choix sont dans le README).
 
 ```mermaid
 classDiagram
     direction TB
 
     class t_nutriment {
-        <<OBJECT>>
         +VARCHAR2 nom
         +NUMBER valeur
     }
-
     class t_nutriments {
-        <<NESTED_TABLE>>
+        <<NESTED TABLE OF t_nutriment>>
     }
-
     class t_additifs {
-        <<VARRAY_30>>
+        <<VARRAY(30) OF VARCHAR2>>
     }
 
     class t_produit {
-        <<OBJECT_NOT_FINAL>>
+        <<NOT FINAL>>
         +VARCHAR2 code
         +VARCHAR2 nom
         +VARCHAR2 marques
         +VARCHAR2 quantite
-        +VARCHAR2 nutriscore
+        +CHAR nutriscore
         +NUMBER nova
         +VARCHAR2 categorie_precise
         +NUMBER completude
         +t_nutriments nutriments
         +t_additifs additifs
-        +nutr(p_nom) NUMBER
+        +nutr(p_nom VARCHAR2) NUMBER
         +alerte() VARCHAR2
-        +cle() NUMBER
+        +cle() NUMBER  MAP
     }
-
     class t_boisson {
-        <<OBJECT>>
         +CHAR sucree
-        +alerte() VARCHAR2
+        +alerte() VARCHAR2  OVERRIDING
     }
-
     class t_laitier {
-        <<OBJECT>>
         +CHAR allege
+        +alerte() VARCHAR2  OVERRIDING
     }
-
     class t_snack {
-        <<OBJECT>>
         +CHAR sale
-        +alerte() VARCHAR2
+        +alerte() VARCHAR2  OVERRIDING
     }
 
-    class produit {
-        <<OBJECT_TABLE>>
-        +code PK
-        +nom NOT_NULL
-        +nutriscore A_B_C_D_E
-        +nova 1_a_4
-        +completude 0_a_100
+    class t_ingredient {
+        +VARCHAR2 code
+        +NUMBER ing_no
+        +NUMBER parent_no
+        +NUMBER rang
+        +VARCHAR2 tag
+        +VARCHAR2 texte
+        +NUMBER pourcentage
+        +REF t_produit produit
+        +REF t_ingredient parent
     }
 
-    t_produit <|-- t_boisson
-    t_produit <|-- t_laitier
-    t_produit <|-- t_snack
+    t_produit <|-- t_boisson : UNDER
+    t_produit <|-- t_laitier : UNDER
+    t_produit <|-- t_snack : UNDER
 
     t_produit *-- t_nutriments : nutriments
+    t_nutriments *-- t_nutriment : éléments
     t_produit *-- t_additifs : additifs
-    t_nutriments "1" *-- "0..*" t_nutriment : contient
 
-    produit --> t_produit : OF
-
-   
+    t_ingredient --> t_produit : produit (REF, SCOPE produits)
+    t_ingredient --> t_ingredient : parent (REF, SCOPE ingredients)
 ```
+
+## Tables d'objets
+
+| Table | Type | Contraintes | Stockage |
+|---|---|---|---|
+| `produits` | `t_produit` (et ses sous-types) | `PRIMARY KEY (code)`, `nom NOT NULL`, `CHECK` sur `nutriscore` (A à E) et `nova` (1 à 4) | `NESTED TABLE nutriments STORE AS produits_nutriments_nt` ; le VARRAY `additifs` est stocké dans la ligne |
+| `ingredients` | `t_ingredient` | `PRIMARY KEY (code, ing_no)`, `SCOPE FOR (produit) IS produits`, `SCOPE FOR (parent) IS ingredients` | — |
