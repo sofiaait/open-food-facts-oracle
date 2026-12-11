@@ -19,8 +19,10 @@ Le jeu de données contient environ 20 000 produits alimentaires commercialisés
 
 - Oracle Database
 - SQL / PL/SQL
+- DataGrip
 - Modèle objet-relationnel
 - Open Food Facts
+
 
 ## Données
 
